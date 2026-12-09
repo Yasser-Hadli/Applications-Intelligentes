@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maintai"
+dynamic = ["version"]
+description = "Prédiction des pannes de machines industrielles"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "scikit-learn", "joblib"]
+
+[project.optional-dependencies]
+api = ["fastapi", "uvicorn"]
+dev = ["pytest", "httpx", "build"]
+
+[project.scripts]
+maintai-predict = "maintai.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["maintai*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "maintai.__version__"}
