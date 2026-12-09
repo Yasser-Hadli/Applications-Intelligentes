@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MaintAI · Prédiction de panne</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+<main>
+    <h1>MaintAI</h1>
+    <p>Estimer le risque de panne à partir d’un relevé machine.</p>
+    <form id="prediction">
+        <label>Adresse de l’API <input name="api_url" type="url" value="http://localhost:8000" required></label>
+        <label>Clé API <input name="api_key" type="password" required></label>
+        <label>Température (°C) <input name="temperature_c" type="number" min="-40" max="150" step="any" value="72.5" required></label>
+        <label>Vibration (mm/s) <input name="vibration_mm_s" type="number" min="0" max="50" step="any" value="6.1" required></label>
+        <label>Charge (%) <input name="load_pct" type="number" min="0" max="100" step="any" value="85" required></label>
+        <label>Heures de fonctionnement <input name="runtime_hours" type="number" min="0" max="100000" step="any" value="15000" required></label>
+        <button>Calculer le risque</button>
+    </form>
+    <p id="result" role="status"></p>
+</main>
+</body>
+</html>
