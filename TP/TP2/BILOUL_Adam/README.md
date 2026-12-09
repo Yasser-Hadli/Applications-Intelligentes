@@ -47,4 +47,4 @@ Dans un deuxième terminal ouvert dans le dossier du TP, lancer `python3 -m http
 | `tests/` | Tests HTTP avec pytest |
 | `docs/adr/` | Décision d’architecture |
 
-[TP2 de référence](https://github.com/Yasser-Hadli/Applications-Intelligentes/tree/TP/TP/TP2/BENHAYOUN_SADAFI_Mohamed)
+
