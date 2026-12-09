@@ -1,45 +1,69 @@
-from pathlib import Path
+"""Interface Streamlit de MaintAI : explorer les données, puis demander une prédiction à l'API.
 
+Lancement (depuis la racine du projet) : python -m streamlit run ui/app.py
+"""
 import httpx
 import pandas as pd
 import streamlit as st
 
-from client import call_api
+from maintai.client import APIError, MaintaiClient
+from maintai.config import FEATURES, get_settings
 
-st.title("MaintAI · Surveillance des machines")
-url = st.sidebar.text_input("Adresse de l’API", "http://localhost:8000")
-key = st.sidebar.text_input("Clé API", type="password")
-data_tab, prediction_tab = st.tabs(["Données", "Prédiction"])
-with data_tab:
-    csv = st.file_uploader("Relevés de capteurs", type="csv")
-    default = Path(__file__).resolve().parents[2] / "TP2/BILOUL_Adam/data/sensors.csv"
-    if csv or default.exists():
+st.set_page_config(page_title="MaintAI", page_icon="🔧")
+st.title("MaintAI · prédiction de panne")
+
+
+@st.cache_data
+def charger(path) -> pd.DataFrame:
+    # Lu une seule fois : Streamlit relance tout le script à chaque clic
+    return pd.read_csv(path)
+
+
+with st.sidebar:
+    url = st.text_input("URL de l'API", "http://localhost:8000")
+    cle = st.text_input("Clé API", type="password")
+
+onglet_donnees, onglet_prediction = st.tabs(["Données", "Prédiction"])
+
+# Sprint 1 : explorer les données
+with onglet_donnees:
+    df = charger(get_settings().data_path)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Relevés", len(df))
+    c2.metric("Taux de panne", f"{df.failure.mean():.1%}")
+    c3.metric("Température moyenne", f"{df.temperature_c.mean():.1f} °C")
+
+    var = st.selectbox("Variable", FEATURES)
+    taux = df.groupby(pd.cut(df[var], bins=10))["failure"].mean()
+    taux.index = taux.index.astype(str)  # tranches en texte, sinon st.bar_chart plante
+    st.bar_chart(taux, x_label=var, y_label="Taux de panne", sort=False)
+
+    points = df.assign(panne=df.failure.map({0: "non", 1:"oui"}))
+    st.scatter_chart(points, x="temperature_c", y="vibration_mm_s", color="panne")
+
+
+# Sprint 2 : demander une prédiction à l'API
+with onglet_prediction:
+    with st.form("releve"):
+        releve = {
+            "temperature_c": st.slider("Température (°C)", -40.0, 150.0, 72.0),
+            "vibration_mm_s": st.slider("Vibration (mm/s)", 0.0, 50.0, 6.0),
+            "load_pct": st.slider("Charge (%)", 0.0, 100.0, 85.0),
+            "runtime_hours": st.number_input("Heures de fonctionnement", 0, 100_000, 15000),
+        }
+        envoye = st.form_submit_button("Prédire")
+
+    if envoye:
         try:
-            df = pd.read_csv(csv or default)
-            st.metric("Relevés", len(df))
-            st.metric("Pannes", f"{df.failure.mean():.1%}")
-            st.dataframe(df.head(100))
-            st.scatter_chart(df, x="temperature_c", y="vibration_mm_s", color="failure")
-        except (ValueError, KeyError, AttributeError) as exc:
-            st.error(f"CSV incompatible : {exc}")
-    else:
-        st.info("Chargez le CSV généré au TP2.")
-with prediction_tab:
-    if st.button("Vérifier le service"):
-        try:
-            st.json(call_api(url, "/health"))
-        except httpx.HTTPError as exc:
-            st.error(str(exc))
-    with st.form("lecture"):
-        reading = {name: st.number_input(name, low, high, initial) for name, low, high, initial in [
-            ("temperature_c", -40., 150., 72.), ("vibration_mm_s", 0., 50., 6.),
-            ("load_pct", 0., 100., 85.), ("runtime_hours", 0., 100000., 15000.)]}
-        submit = st.form_submit_button("Estimer le risque")
-    if submit:
-        try:
-            result = call_api(url, "/v1/predict", reading, key)
-            st.metric("Probabilité de panne", f"{result['failure_probability']:.1%}")
-            st.write("Alerte maintenance" if result["alert"] else "Fonctionnement normal")
-            st.caption(f"Seuil {result['threshold']:.0%} · modèle {result['model_version']}")
-        except httpx.HTTPError as exc:
-            st.error(str(exc))
+            resultat = MaintaiClient(url, api_key=cle).predict(releve)
+        except APIError as e:
+            st.warning(f"L'API refuse la requête (code {e.status_code}) : {e.detail}")
+        except httpx.HTTPError:
+            st.error(f"API injoignable à l'adresse {url} : uvicorn est-il lancé ?")
+        else:
+            pct = round(resultat["failure_probability"] * 100)
+            st.metric("Probabilité de panne", f"{pct} %")
+            if resultat["alert"]:
+                st.error(f"ALERTE : risque de panne (seuil {resultat['threshold']:.0%})")
+            else:
+                st.success("Fonctionnement normal")
