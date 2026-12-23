@@ -1,6 +1,6 @@
 # ADR 007 : taille des morceaux pour la recherche documentaire
 
-Date : 23/12/2026 · Auteurs : équipe du TP8
+Date : 23/12/2026 · Auteur : Yasser Hadli
 
 ## Contexte
 
@@ -15,7 +15,7 @@ Ces mesures proviennent du corpus fourni et de ses 15 questions, avec les comman
 
 ## Décision
 
-Retenir **150 mots avec un chevauchement de 30 mots** : cette configuration obtient les meilleurs hit@1 et hit@3 sur ce jeu tout en produisant moins de morceaux. Elle sera reconstruite avec le même modèle d'embedding pour les documents et les questions.
+Retenir **150 mots avec un chevauchement de 30 mots** : cette configuration obtient les meilleurs hit@1 et hit@3 sur ce jeu tout en produisant moins de morceaux. L’index a été reconstruit avec cette configuration ; le même modèle d’embedding est utilisé pour les documents et les questions.
 
 ## Conséquences
 

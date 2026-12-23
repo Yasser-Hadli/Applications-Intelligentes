@@ -1,18 +1,14 @@
-# Compte rendu · TP8, partie 1 : un LLM dans MaintAI, et la recherche par le sens
+# Compte rendu du TP8 — LLM et recherche sémantique dans MaintAI
 
-**Groupe :** …  ·  **Membres :** …  ·  **Date :** …
+**Groupe :** 5e année IA & Data Science, Groupe 1, EMSI Anfa  
+**Membre :** Yasser Hadli  
+**Date :** 23/12/2026
 
-> Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP8.
-> Collez les sorties du terminal entre les lignes ``` (trois accents graves).
-> Quand une partie demande une **prédiction**, écrivez-la **avant** d'exécuter, et ne la corrigez pas ensuite.
+## 1. Mise en place de l’environnement
 
----
+L’environnement virtuel `.venv` a été créé avec Python 3.11.0. Les dépendances de `requirements.txt` et le projet en mode éditable ont été installés ; `pip check` ne signale aucune dépendance cassée. Ollama 0.40.23 répond à l’adresse `http://localhost:11434`.
 
-## 1. Mise en place (dans `TP/TP8`)
-
-Python 3.11.0 ; environnement `.venv` créé, dépendances de `requirements.txt` et projet installés en mode éditable. `pip check` : aucune dépendance cassée. Ollama 0.40.23 répond sur `http://localhost:11434`.
-
-Sortie de `ollama list` (les deux modèles) :
+La commande `ollama list` confirme la présence des deux modèles requis :
 
 ```
 NAME                    ID              SIZE      MODIFIED       
@@ -26,7 +22,7 @@ qwen3.5:cloud           a7bf6f7891c3    -         8 months ago
 
 Première requête réelle à `qwen2.5:1.5b` via `/api/generate` (sans streaming) : « Réponds en une phrase : que faire si une machine surchauffe ? ». Temps mesuré côté client : **22,36 s**. Réponse : « Si une machine surchauffe, il faut vérifier le conditionnement, allumer la climatisation et essayer de la nettoyer. » Cette sortie est une réponse libre, pas une procédure validée.
 
-Dernière ligne de `python -m pytest` avant d'écrire le moindre code :
+Avant toute modification du code, la suite de tests donnait le résultat suivant :
 
 ```
 ============ 16 failed, 57 passed, 4 warnings in 90.13s (0:01:30) =============
@@ -34,11 +30,9 @@ Dernière ligne de `python -m pytest` avant d'écrire le moindre code :
 
 ## 2. Sprint 1 : du message du technicien à un incident vérifié
 
-**Prédiction.** Sur les 5 messages de `messages.txt`, combien de réponses du LLM seront valides **sans** le schéma imposé ? Et avec ?
+**Hypothèse initiale, formulée avant les expériences :** sans schéma, 2 réponses valides sur 5 ; avec schéma, 5 réponses valides sur 5.
 
-Hypothèse initiale (avant les expériences) : sans schéma, 2 réponses valides sur 5 ; avec schéma, 5 réponses valides sur 5.
-
-Votre classe `Incident` et votre fonction `extraire_incident` :
+**Implémentation de `Incident` et `extraire_incident` :**
 
 ```python
 class Incident(BaseModel):
@@ -66,7 +60,7 @@ def extraire_incident(message: str, llm: LLM) -> Incident:
             consigne += f"\n\nRéponse invalide : {erreur}\nCorrige la réponse et renvoie uniquement le JSON."
 ```
 
-**Tests du professeur** : `.venv\Scripts\python.exe -m pytest tests/test_llm.py -v --color=no`
+**Tests du Sprint 1** : `.venv\Scripts\python.exe -m pytest tests/test_llm.py -v --color=no`
 
 ```
 10 passed in 0.82s
@@ -243,11 +237,9 @@ La machine et la température correspondent au message, mais `surchauffe` pour l
 
 ## 3. Sprint 2 : chercher par le sens
 
-**Prédiction.** Avec des morceaux de 30 mots, puis de 150 mots : lequel aura le meilleur hit@3 ? le meilleur hit@1 ? Pourquoi ?
+**Hypothèse initiale, formulée avant les expériences :** les morceaux de 30 mots pourraient améliorer hit@1 grâce à leur précision thématique ; ceux de 150 mots pourraient améliorer hit@3 grâce au contexte supplémentaire.
 
-Hypothèse initiale (avant les expériences) : les morceaux de 30 mots pourraient améliorer hit@1 grâce à leur précision thématique ; ceux de 150 mots pourraient améliorer hit@3 grâce au contexte supplémentaire.
-
-Vos fonctions `decouper` et `chercher` :
+**Implémentation de `decouper` et `chercher` :**
 
 ```python
 def decouper(texte: str, taille: int = 60, chevauchement: int = 15) -> list[str]:
@@ -279,7 +271,7 @@ def chercher(question: str, index: Index, embed: Embedder, k: int = 3) -> list[d
 
 **Index par défaut et recherche réelle.** `python -m maintai.rag.index` : 55 morceaux de 60 mots, chevauchement 15, vecteurs de 1 024 dimensions, 94 s. La recherche de « Que faire si la vibration dépasse 15 mm/s ? » a retourné trois morceaux de `procedure_vibration.md`, avec les scores 0,666 ; 0,635 ; 0,577.
 
-**Expériences.** Les commandes demandées ont été exécutées avec `qwen3-embedding:0.6b` et les 15 questions fournies ; un hit exige la source attendue et la présence exacte de la réponse attendue dans au moins un des k passages. Les durées de construction sont affichées par le programme, arrondies à la seconde, et incluent l’enregistrement de l’index.
+**Expériences.** Les évaluations ont été réalisées avec `qwen3-embedding:0.6b` et les 15 questions fournies ; un hit exige la source attendue et la présence exacte de la réponse attendue dans au moins un des k passages. Les durées de construction sont affichées par le programme, arrondies à la seconde, et incluent l’enregistrement de l’index.
 
 | Taille, chevauchement | Morceaux | Dimensions | Durée de l’index (s) | hit@1 | hit@3 |
 |---|---:|---:|---:|---:|---:|
@@ -365,30 +357,35 @@ les poubelles ordinaires. Les huiles usagées sont vidées dans la cuve de récu
 
 ## 4. Décision : l'ADR 007 « taille des morceaux »
 
-Copiez `docs/adr/000-modele.md` en `docs/adr/007-taille-des-morceaux.md` et remplissez-le avec **vos** mesures.
-
-ADR rédigé : `docs/adr/007-taille-des-morceaux.md`. La configuration retenue est 150 mots avec 30 mots de chevauchement, sur la base des mesures ci-dessus.
+L’ADR `docs/adr/007-taille-des-morceaux.md` retient des morceaux de 150 mots avec un chevauchement de 30 mots, sur la base des mesures précédentes. L’index a été reconstruit avec cette configuration.
 
 ## 5. Questions de compréhension
 
-1. Pourquoi `extraire_incident` reçoit-elle le LLM en paramètre ? Que se passerait-il dans la CI de GitHub sinon ?
-2. Votre test `test_une_reponse_invalide_est_renvoyee_une_fois_avec_l_erreur` passe. Prouve-t-il que le vrai modèle corrige ses erreurs ?
-3. Pourquoi faut-il le même modèle d'embedding pour l'index et pour les questions ?
-4. Un score de 0,40 entre une question et un morceau : est-ce une bonne correspondance ?
+**1. Pourquoi `extraire_incident` reçoit-elle le LLM en paramètre ? Que se passerait-il dans la CI de GitHub sinon ?**
 
-1. L'injection du LLM permet de remplacer le service réel par une fonction simulée et de tester la validation et la relance de façon reproductible. Si la fonction appelait directement Ollama sans possibilité de substitution, les tests concernés dépendraient du serveur et du modèle ; dans une CI qui ne les fournit pas, ils échoueraient.
-2. Non. Ce test utilise un faux LLM dont les réponses sont prédéfinies : il vérifie que le code transmet une erreur et accepte une deuxième réponse valide, pas que le vrai modèle sait se corriger.
-3. Les vecteurs des documents et ceux des questions doivent appartenir au même espace de représentation pour que leur produit scalaire compare des significations de manière cohérente. Changer de modèle implique de recalculer l'index avec celui utilisé pour les questions.
-4. On ne peut pas le déterminer avec ce seul nombre : le score dépend du modèle, des textes et des autres candidats. Il faut examiner le passage et calibrer tout seuil sur des exemples évalués ; 0,40 ne garantit ni pertinence ni présence de la réponse.
+L’injection du LLM permet de remplacer le service réel par une fonction simulée et de tester la validation et la relance de façon reproductible. Si la fonction appelait directement Ollama sans possibilité de substitution, les tests concernés dépendraient du serveur et du modèle. Ils échoueraient dans une CI qui ne les fournit pas.
+
+**2. Le test `test_une_reponse_invalide_est_renvoyee_une_fois_avec_l_erreur` prouve-t-il que le vrai modèle corrige ses erreurs ?**
+
+Non. Ce test utilise un faux LLM dont les réponses sont prédéfinies. Il vérifie que le code transmet une erreur et accepte une deuxième réponse valide, sans démontrer que le modèle réel sait se corriger.
+
+**3. Pourquoi faut-il le même modèle d’embedding pour l’index et pour les questions ?**
+
+Les vecteurs des documents et des questions doivent appartenir au même espace de représentation pour que leur produit scalaire compare les textes de manière cohérente. Un changement de modèle nécessite de reconstruire l’index avec celui utilisé pour les questions.
+
+**4. Un score de 0,40 entre une question et un morceau indique-t-il une bonne correspondance ?**
+
+Ce score ne suffit pas à lui seul. Il dépend du modèle, des textes et des autres candidats. Il faut examiner le passage et calibrer tout seuil sur des exemples évalués : 0,40 ne garantit ni la pertinence du passage ni la présence de la réponse.
 
 ## 6. Le rendu Git
 
-Branche : `TP` du dépôt `Yasser-Hadli/Applications-Intelligentes`.
+Le rendu individuel est publié dans `TP/TP8/Yasser_Hadli/`, sur la branche `TP` du dépôt `Yasser-Hadli/Applications-Intelligentes`. Le commit initial est `b1c777636db505c1c6fd3371c92a557baa00cee1` (`TP8 - Ajout du rendu de Yasser Hadli`). La publication a été faite directement sur la branche, sans pull request.
 
-Rendu individuel : `TP/TP8/Yasser_Hadli/`. Commit prévu : `TP8 - Ajout du rendu de Yasser Hadli`.
-
-Publication directement sur la branche `TP` ; aucune pull request demandée. État de la CI pour ce commit : non encore connu au moment de la préparation du commit.
+Aucune exécution de CI distante ni aucun contrôle n’ont été enregistrés pour le commit initial lors de la vérification. Les 73 tests réussis mentionnés dans ce compte rendu ont été exécutés localement.
 
 ## 7. Ce qui reste flou
 
-…
+- Un JSON conforme au schéma peut contenir une interprétation non justifiée. Dans le message ambigu sur la pompe P7, la sortie indiquait une surchauffe et une urgence de 2, alors que le texte ne permettait pas de confirmer ces deux champs.
+- Les évaluations de recherche reposent sur 15 questions et une seule construction par configuration. Elles ne permettent pas d’expliquer à elles seules les écarts observés ni de généraliser les résultats à d’autres corpus.
+- Avec l’index 150/30, deux questions restent ratées à hit@3. Pour les chiffons huileux, un passage du bon manuel a été retrouvé sans contenir la réponse attendue. La pertinence des passages et leur classement restent donc à surveiller.
+- Les durées de construction proviennent d’une seule mesure par configuration. Elles ne suffisent pas pour établir une comparaison stable des performances.
