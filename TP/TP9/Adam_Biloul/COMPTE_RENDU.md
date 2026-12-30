@@ -21,7 +21,7 @@ Pour le test simulé sur les vibrations, la réponse cite vibration.md. Le test 
 
 ## 3. Sprint 2 — API et interface
 
-La [clé API](maintai/api/security.py) détermine le rôle. L’[interface](ui/app.py) présente les citations dans l’onglet Assistant. La [route question](maintai/api/main.py) utilise l’index chargé au démarrage.
+La [clé API](maintai/api/security.py) détermine le rôle. L’interface Streamlit présente les citations dans l’onglet Assistant. La [route question](maintai/api/main.py) utilise l’index chargé au démarrage.
 
 | Cas contrôlé par FastAPI TestClient | Attendu | Obtenu |
 |---|---:|---:|
@@ -32,6 +32,10 @@ La [clé API](maintai/api/security.py) détermine le rôle. L’[interface](ui/a
 | Incident illisible | 502 | 502 |
 | Réindexation par un technicien | 403 | 403 |
 | Réindexation par un administrateur | 200 | 200 |
+
+Pour vérifier l’affichage, j’ai rejoué dans Streamlit AppTest la réponse locale de Qwen à la question sur la vidange. Le test confirme que le texte et le nom de la notice sont affichés ensemble. La figure reprend les trois champs du test.
+
+![Question, réponse et source observées dans le test de l’assistant](docs/assistant.png)
 
 ## 4. Sprint 3 — Documents non fiables
 
