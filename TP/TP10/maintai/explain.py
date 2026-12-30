@@ -23,7 +23,13 @@ def importance_globale(model) -> dict:
     """Le coefficient de chaque variable standardisée : l'effet d'un écart-type sur le logit."""
     # TP10 · sprint 2 : le classifieur est model.named_steps["clf"] ; ses coefficients sont dans clf.coef_[0],
     #   dans l'ordre de FEATURES. Rendre {variable: coefficient arrondi à 3 chiffres}.
-    raise NotImplementedError("TP10 · sprint 2 : importance_globale")
+    clf = model.named_steps["clf"]
+    coefficients = clf.coef_[0]
+
+    return {
+        variable: round(float(coef), 3)
+        for variable, coef in zip(FEATURES, coefficients)
+    }
 
 
 def importance_permutation(model, X, y, n_repeats: int = 10) -> dict:
@@ -41,7 +47,36 @@ def contributions(model, releve: dict) -> dict:
     #   4. rendre {"base": ..., "contributions": {...}, "logit": ..., "probabilite": ...}
     #      contributions triées de la plus forte à la plus faible en valeur absolue ;
     #      base, contributions et logit arrondis à 3 chiffres, probabilité à 4
-    raise NotImplementedError("TP10 · sprint 2 : contributions")
+    clf = model.named_steps["clf"]
+    scale = model.named_steps["scale"]
+
+    X = pd.DataFrame([releve])[FEATURES]
+    z = scale.transform(X)[0]
+
+    valeurs = {
+        variable: float(coef * valeur)
+        for variable, coef, valeur
+        in zip(FEATURES, clf.coef_[0], z)
+    }
+
+    base = float(clf.intercept_[0])
+    logit = base + sum(valeurs.values())
+    probabilite = 1 / (1 + math.exp(-logit))
+
+    valeurs_triees = sorted(
+        valeurs.items(),
+        key=lambda x: abs(x[1]),
+        reverse=True
+    )
+
+    return {
+        "base": round(base, 3),
+        "contributions": {
+            k: round(v, 3) for k, v in valeurs_triees
+        },
+        "logit": round(logit, 3),
+        "probabilite": round(probabilite, 4)
+    }
 
 
 def main(argv: list[str] | None = None) -> None:

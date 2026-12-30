@@ -130,29 +130,144 @@ Le F1-score recherche un équilibre entre la précision et le rappel sans prendr
 
 ## 3. Sprint 2 : expliquer le modèle
 
+**Prédiction avant exécution**
+
+Après lecture de dataset.py, je pense que les vibrations
+auront le plus d'influence sur la prédiction, suivies de la
+température, de la charge et enfin des heures de fonctionnement.
+Cette hypothèse repose sur les coefficients de la formule
+du risque et les variations des différentes variables.
+
+
 Sortie de `python -m maintai.explain` :
 
 ```
-(collez ici)
+Coefficients (effet d'un écart-type sur le logit) : {'temperature_c': 1.37, 'vibration_mm_s': 2.164, 'load_pct': 1.248, 'runtime_hours': 0.718}
+Importance par permutation (baisse de l'average precision) : {'temperature_c': 0.171, 'vibration_mm_s': 0.519, 'load_pct': 0.162, 'runtime_hours': 0.055}
+Relevé : {'temperature_c': 72.5, 'vibration_mm_s': 6.1, 'load_pct': 85.0, 'runtime_hours': 15000}
+  base (relevé moyen) : -3.728
+  vibration_mm_s   +3.125
+  temperature_c    +1.733
+  load_pct         +1.313
+  runtime_hours    +0.619
+  logit = +3.062  ->  probabilité 0.9553
+  le modèle donne : 0.9553
 ```
 
 L'ordre des variables (coefficients, puis permutation) est-il le même ? Est-il celui que vous attendiez en lisant `maintai/dataset.py` ?
 
-…
+Les deux méthodes donnent le même classement :
+vibrations, température, charge et heures de fonctionnement.
+Ce résultat confirme notre hypothèse initiale.
+Les vibrations possèdent le coefficient le plus élevé (2,164)
+et la plus forte importance par permutation (0,519).
+Elles représentent donc la variable la plus influente du modèle.
 
 Vos fonctions `importance_globale`, `contributions` et la route `/v1/explain` :
 
 ```python
-(collez ici)
+def importance_globale(model) -> dict:
+    """Le coefficient de chaque variable standardisée : l'effet d'un écart-type sur le logit."""
+    # TP10 · sprint 2 : le classifieur est model.named_steps["clf"] ; ses coefficients sont dans clf.coef_[0],
+    #   dans l'ordre de FEATURES. Rendre {variable: coefficient arrondi à 3 chiffres}.
+    clf = model.named_steps["clf"]
+    coefficients = clf.coef_[0]
+
+    return {
+        variable: round(float(coef), 3)
+        for variable, coef in zip(FEATURES, coefficients)
+    }
+
+
+def contributions(model, releve: dict) -> dict:
+    """Valeurs SHAP exactes d'un relevé, sur l'échelle du logit."""
+    # TP10 · sprint 2 :
+    #   1. z : le relevé standardisé, model.named_steps["scale"].transform(pd.DataFrame([releve])[FEATURES])[0]
+    #   2. la contribution de chaque variable : son coefficient × sa valeur standardisée
+    #   3. base = clf.intercept_[0] ; logit = base + somme des contributions ; probabilité = 1 / (1 + e^(-logit))
+    #   4. rendre {"base": ..., "contributions": {...}, "logit": ..., "probabilite": ...}
+    #      contributions triées de la plus forte à la plus faible en valeur absolue ;
+    #      base, contributions et logit arrondis à 3 chiffres, probabilité à 4
+    clf = model.named_steps["clf"]
+    scale = model.named_steps["scale"]
+
+    X = pd.DataFrame([releve])[FEATURES]
+    z = scale.transform(X)[0]
+
+    valeurs = {
+        variable: float(coef * valeur)
+        for variable, coef, valeur
+        in zip(FEATURES, clf.coef_[0], z)
+    }
+
+    base = float(clf.intercept_[0])
+    logit = base + sum(valeurs.values())
+    probabilite = 1 / (1 + math.exp(-logit))
+
+    valeurs_triees = sorted(
+        valeurs.items(),
+        key=lambda x: abs(x[1]),
+        reverse=True
+    )
+
+    return {
+        "base": round(base, 3),
+        "contributions": {
+            k: round(v, 3) for k, v in valeurs_triees
+        },
+        "logit": round(logit, 3),
+        "probabilite": round(probabilite, 4)
+    }
+
+
+@router.post("/explain", response_model=ExplicationOut)
+def explain(reading: SensorReading) -> ExplicationOut:
+    """TP10 : la probabilité, et ce que chaque variable y a contribué."""
+    # Comme /v1/predict : 503 si le modèle n'est pas chargé (state["predictor"] vaut None).
+    # Sinon : contributions(predictor.model, reading.model_dump()), rendue dans un ExplicationOut.
+    predictor = state.get("predictor")
+
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modèle non chargé"
+        )
+
+    resultat = contributions(
+        predictor.model,
+        reading.model_dump()
+    )
+
+    return ExplicationOut(**resultat)
+
 ```
 
 Un relevé de votre choix envoyé à `/v1/explain` (dans `/docs`), et ce que vous diriez au chef d'équipe en une phrase :
 
 ```
-(collez ici)
+POST /v1/explain
+
+{
+    "temperature_c": 72.5,
+    "vibration_mm_s": 6.1,
+    "load_pct": 85,
+    "runtime_hours": 15000
+}
+
+HTTP 200 OK
+Probabilité de panne : 0.9553
+Base : -3.728
+Contributions calculées par maintai.explain :
+Vibrations : +3.125
+Température : +1.733
+Charge : +1.313
+Heures de fonctionnement : +0.619
 ```
 
-…
+Le modèle estime le risque de panne à 95,53 %,
+principalement en raison des vibrations élevées et de la
+température, je recommande donc un contrôle prioritaire
+de cette machine.
 
 ## 4. Sprint 3 : tester le comportement, documenter, livrer
 
