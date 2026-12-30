@@ -432,9 +432,7 @@ de déployer le modèle.
 - Version : 1.0.0
 - Tests locaux : 133/133
 - Ruff : validé
-- Pull request et CI distante : à confirmer
-- Tag prévu : v1.0.0
-- Image prévue : ghcr.io/yasser-hadli/maintai:v1.0.0
+- Pull request : https://github.com/Yasser-Hadli/Applications-Intelligentes/pull/1
 
 ## 8. Ce qui reste flou
 
