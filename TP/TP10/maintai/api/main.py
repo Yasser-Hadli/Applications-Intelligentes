@@ -20,7 +20,7 @@ from maintai.api.schemas import (
 )
 from maintai.api.security import require_admin, require_api_key
 from maintai.config import get_settings
-from maintai.explain import contributions  # noqa: F401  (TP10 · sprint 2 : pour /v1/explain)
+from maintai.explain import contributions
 from maintai.llm import LLM, Incident, extraire_incident, ollama_incident
 from maintai.monitoring import RequestStats, log_prediction, logger
 from maintai.predict import Predictor

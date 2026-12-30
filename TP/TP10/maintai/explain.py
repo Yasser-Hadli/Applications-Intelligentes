@@ -8,7 +8,7 @@ Usage : python -m maintai.explain
         python -m maintai.explain --temperature 72.5 --vibration 6.1 --charge 85 --heures 15000
 """
 import argparse
-import math  # noqa: F401  (TP10 · sprint 2 : math.exp pour la sigmoïde)
+import math
 import sys
 
 import joblib

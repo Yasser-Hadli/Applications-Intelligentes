@@ -1,6 +1,6 @@
 # Compte rendu · TP10 : MaintAI 1.0, mesuré, expliqué, documenté
 
-**Groupe :** …  ·  **Membres :** …  ·  **Date :** …
+**Groupe :** G1 · **Membres :** Adam Biloul, Mohamed Benhayoun Sadafi, Yasser Hadli · **Date :** 30/12/2026
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP10.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
@@ -269,48 +269,183 @@ principalement en raison des vibrations élevées et de la
 température, je recommande donc un contrôle prioritaire
 de cette machine.
 
+
 ## 4. Sprint 3 : tester le comportement, documenter, livrer
 
-Vos tests de `tests/test_comportement.py` :
+### Tests comportementaux
+
+Les tests vérifient la direction du risque, l'invariance
+des prédictions et la détection des machines très usées.
 
 ```python
-(collez ici)
+"""TP10 · sprint 3 : tester le comportement du modèle, et pas seulement le code.
+
+Trois familles :
+  - la qualité minimale : le modèle doit rester au-dessus d'un niveau convenu, sinon la CI est rouge ;
+  - les tests de direction : plus de vibration ne doit jamais faire baisser le risque ;
+  - les tests d'invariance : ce qui ne doit rien changer ne change rien.
+"""
+import joblib
+import pandas as pd
+import pytest
+
+from maintai.config import FEATURES, get_settings
+from maintai.evaluation import matrice_confusion, metriques
+
+NORMAL = {"temperature_c": 60.0, "vibration_mm_s": 3.0, "load_pct": 60.0, "runtime_hours": 10000}
+HAUSSES = {"temperature_c": 10, "vibration_mm_s": 2, "load_pct": 20, "runtime_hours": 5000}
+
+
+@pytest.fixture
+def model(trained_model):
+    return joblib.load(trained_model / "models" / "model.joblib")
+
+
+def proba(model, releve: dict) -> float:
+    return float(model.predict_proba(pd.DataFrame([releve])[FEATURES])[0, 1])
+
+
+def test_qualite_minimale_au_seuil_choisi(model, trained_model):
+    from maintai.data import load_data, split
+
+    _, X_test, _, y_test = split(load_data(trained_model / "sensors.csv"))
+    p = model.predict_proba(X_test)[:, 1]
+    m = metriques(matrice_confusion(list(y_test), list(p), get_settings().threshold))
+    assert m["rappel"] >= 0.85        # au plus 15 % des pannes ratées (ADR 009)
+    assert m["precision"] >= 0.45     # au moins une alerte sur deux est une vraie panne, à peu près
+
+
+# TP10 · sprint 3 : écrivez les trois tests suivants, puis retirez les pytest.fail.
+
+@pytest.mark.parametrize("variable", FEATURES)
+def test_plus_d_usure_ne_fait_jamais_baisser_le_risque(model, variable):
+    # Partir de NORMAL, augmenter seulement `variable` de HAUSSES[variable] : la probabilité doit monter.
+    releve = NORMAL.copy()
+    releve[variable] += HAUSSES[variable]
+
+    risque_initial = proba(model, NORMAL)
+    risque_final = proba(model, releve)
+
+    assert risque_final > risque_initial
+
+
+def test_l_ordre_des_champs_ne_change_rien(model):
+    # Le même relevé, avec ses champs dans l'ordre inverse : la même probabilité (pytest.approx).
+    inverse = dict(reversed(list(NORMAL.items())))
+
+    assert proba(model, inverse) == pytest.approx(
+        proba(model, NORMAL)
+    )
+
+
+def test_une_machine_tres_usee_declenche_une_alerte(model):
+    # 85 °C, 9 mm/s, 95 % de charge, 19 000 h : la probabilité doit atteindre le seuil de get_settings().
+    releve = {
+        "temperature_c": 85.0,
+        "vibration_mm_s": 9.0,
+        "load_pct": 95.0,
+        "runtime_hours": 19000
+    }
+
+    risque = proba(model, releve)
+
+    assert risque >= get_settings().threshold
+
 ```
 
-Classez les fichiers de `tests/` par niveau (un fichier peut apparaître deux fois) :
+### Classification des tests
 
 | Niveau | Fichiers |
 |---|---|
-| données (colonnes attendues, fichier refusé, découpage stratifié) | … |
-| modèle (meilleur que la baseline, qualité minimale, direction, invariance, explications) | … |
-| API (une requête HTTP, son code et sa réponse : 200, 401, 403, 422, 503) | … |
-| client et interface (le client Python, l'application Streamlit) | … |
-| RAG et LLM (recherche, réponses citées, injections, avec un faux LLM) | … |
-| livraison (paquet, Docker, CI, fiche du modèle) | … |
+| Données | test_data.py |
+| Modèle | test_train.py, test_evaluation.py, test_comportement.py, test_explain.py, test_tracking.py |
+| API | test_api.py, test_assistant_api.py, test_explain_api.py, test_security.py, test_monitoring.py |
+| Client et interface | test_client.py, test_ui.py, test_cli.py |
+| RAG et LLM | test_rag.py, test_answer.py, test_llm.py, test_securite_rag.py |
+| Livraison | test_package.py, test_docker.py, test_ci.py, test_model_card.py |
 
-La fiche `docs/model_card.md` est remplie (`tests/test_model_card.py` passe) : oui / non.
+### Résultats
 
-Le tag `v1.0.0` et l'image publiée sur `ghcr.io` (lien) :
+| Étape | Réussis | Échoués |
+|---|---:|---:|
+| Installation | 106 | 27 |
+| Sprint 1 | 116 | 17 |
+| Sprint 2 | 123 | 10 |
+| Sprint 3 | 133 | 0 |
 
-…
+- Résultat final : 133 passed, 4 warnings in 6.88s
+- Ruff : All checks passed!
+- Version : 1.0.0
+- Model Card : complétée et validée.
 
-## 5. Décision : l'ADR 009 « le seuil par le coût »
+## 5. Décision ADR 009
 
-Copiez `docs/adr/000-modele.md` en `docs/adr/009-seuil-par-le-cout.md`. Les coûts retenus, le seuil choisi, ce qu'il coûte et ce qu'il change pour l'atelier (nombre d'alertes, pannes encore ratées).
+Nous avons choisi un seuil de 0,15 afin de minimiser
+le coût économique des erreurs de prédiction.
+
+Ce choix permet de réduire les pannes ratées de 34 à 17,
+avec une augmentation du nombre d'alertes de 164 à 238.
+
+Le coût passe de 433 000 DH à 348 500 DH, soit une
+économie de 84 500 DH pour 1 000 relevés.
+
+Voir [ADR 009](docs/adr/009-seuil-par-le-cout.md).
 
 ## 6. Questions de compréhension
 
-1. Le modèle a une exactitude de 0,864, exactement comme la méthode qui ne prédit jamais de panne. Est-il inutile ?
-2. Un collègue propose le seuil 0,5 « parce que c'est le milieu ». Que lui répondez-vous, chiffres à l'appui ?
-3. Pour ce modèle, base + contributions = logit. Pourquoi ce calcul exact ne marcherait-il pas tel quel pour une forêt aléatoire ?
-4. Un test de comportement échoue après un nouvel entraînement, alors que tous les tests unitaires passent. Que s'est-il probablement passé ?
+### 1. Le modèle est-il inutile avec une exactitude de 86,4 % ?
+
+Non. La méthode de référence obtient la même exactitude
+mais ne détecte aucune panne. Notre modèle détecte 119
+pannes sur 136, soit un rappel de 87,5 %. Il est donc
+utile pour anticiper les interventions de maintenance.
+
+### 2. Pourquoi ne pas choisir un seuil de 0,5 ?
+
+Le seuil de 0,5 entraîne 58 pannes ratées et 28 fausses
+alertes pour un coût de 622 000 DH. Le seuil de 0,15
+coûte 348 500 DH, soit une économie de 273 500 DH.
+Le choix doit tenir compte des contraintes économiques.
+
+### 3. Pourquoi cette méthode ne fonctionne-t-elle pas directement avec une forêt aléatoire ?
+
+La régression logistique possède des coefficients fixes
+et une relation linéaire sur le logit. Une forêt aléatoire
+combine plusieurs arbres avec des relations non linéaires.
+Une méthode comme TreeSHAP permet d'expliquer ce type
+de modèle.
+
+### 4. Pourquoi un test de comportement peut-il échouer malgré des tests unitaires réussis ?
+
+Le code peut fonctionner correctement alors que le modèle
+a appris un comportement différent après son entraînement.
+Cela peut provenir d'une dérive des données, d'une mauvaise
+qualité des données ou d'un changement des paramètres.
+Il faut analyser les données et les performances avant
+de déployer le modèle.
 
 ## 7. Le rendu Git
 
-Branche, commits, lien de la pull request, état de la CI (verte ?), tag :
-
-…
+- Dépôt : https://github.com/Yasser-Hadli/Applications-Intelligentes
+- Branche : tp10
+- Branche cible : TP
+- Version : 1.0.0
+- Tests locaux : 133/133
+- Ruff : validé
+- Pull request et CI distante : à confirmer
+- Tag prévu : v1.0.0
+- Image prévue : ghcr.io/yasser-hadli/maintai:v1.0.0
 
 ## 8. Ce qui reste flou
 
-…
+Un point à approfondir concerne la généralisation du modèle
+sur des données industrielles réelles et l'adaptation du
+seuil lorsque les coûts de maintenance évoluent.
+
+## Conclusion
+
+Ce TP nous a permis de comprendre l'importance de
+l'évaluation économique, de l'explicabilité et des tests
+comportementaux dans une application intelligente.
+Nous avons également appris à documenter et à préparer
+la livraison d'un modèle de machine learning.

@@ -40,14 +40,33 @@ def test_qualite_minimale_au_seuil_choisi(model, trained_model):
 @pytest.mark.parametrize("variable", FEATURES)
 def test_plus_d_usure_ne_fait_jamais_baisser_le_risque(model, variable):
     # Partir de NORMAL, augmenter seulement `variable` de HAUSSES[variable] : la probabilité doit monter.
-    pytest.fail("TP10 · sprint 3 : test de direction à écrire")
+    releve = NORMAL.copy()
+    releve[variable] += HAUSSES[variable]
+
+    risque_initial = proba(model, NORMAL)
+    risque_final = proba(model, releve)
+
+    assert risque_final > risque_initial
 
 
 def test_l_ordre_des_champs_ne_change_rien(model):
     # Le même relevé, avec ses champs dans l'ordre inverse : la même probabilité (pytest.approx).
-    pytest.fail("TP10 · sprint 3 : test d'invariance à écrire")
+    inverse = dict(reversed(list(NORMAL.items())))
+
+    assert proba(model, inverse) == pytest.approx(
+        proba(model, NORMAL)
+    )
 
 
 def test_une_machine_tres_usee_declenche_une_alerte(model):
     # 85 °C, 9 mm/s, 95 % de charge, 19 000 h : la probabilité doit atteindre le seuil de get_settings().
-    pytest.fail("TP10 · sprint 3 : test à écrire")
+    releve = {
+        "temperature_c": 85.0,
+        "vibration_mm_s": 9.0,
+        "load_pct": 95.0,
+        "runtime_hours": 19000
+    }
+
+    risque = proba(model, releve)
+
+    assert risque >= get_settings().threshold
