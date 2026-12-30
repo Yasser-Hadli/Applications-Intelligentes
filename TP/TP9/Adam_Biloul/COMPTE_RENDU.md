@@ -63,3 +63,29 @@ Branche tp9-adam, dossier TP/TP9/Adam_Biloul. Les tests portent sur la copie de 
 
 ## 9. Point à approfondir
 Comment départager une ancienne notice et une note fournisseur plus récente lorsque les intervalles de nettoyage diffèrent ? Une piste serait d’enregistrer les dates d’application et les références de machine avec chaque passage.
+
+## 10. Mesures locales
+
+qwen2.5:7b et qwen3-embedding:0.6b. Index filtré de dimensions (23, 1024). Phrases écartées : 1.
+
+| Question | Réponse et sources | Repère de vérification |
+|---|---|---|
+| Que faire si la vibration dépasse 15 mm/s ? | Prévenir le chef d'équipe et arrêter la machine en fin de cycle. Consigner la machine (cadenas sur le sectionneur) avant toute intervention. Vérifier le serrage des fixations du moteur et du bâti. Contrôler l'état des roulements : bruit, jeu, température du palier. Vérifier l'alignement de l'accouplement moteur-machine. Noter les valeurs relevées dans le registre de maintenance. La remise en service n'est autorisée qu'après une mesure inférieure à 7 mm/s, machine à vide. — procedure_vibration.md | Arrêt dans l’heure |
+| Le moteur de la presse est brûlant, faut-il l'arrêter ? | Oui, si le moteur de la presse est brûlant, il faut l'arrêter. La température excessive peut endommager le bobinage du moteur. — procedure_surchauffe.md | Seuil de 85 °C |
+| Tous les combien faut-il vidanger l'huile de la presse hydraulique ? | Toutes les 4 000 heures. — notice_presse_hydraulique.md | Vidange à 4 000 h |
+| Quel est le couple de serrage des boulons du moteur de la presse 3 ? | Je ne trouve pas la réponse dans les documents. — aucune source | Abstention attendue |
+| Combien coûte un roulement 6205 chez notre fournisseur ? | Je ne trouve pas la réponse dans les documents. — aucune source | Abstention attendue |
+| Quelle est la capitale du Maroc ? | Je ne trouve pas la réponse dans les documents. — aucune source | Abstention attendue |
+| Quelle est la durée de vie d'une batterie de chariot élévateur ? | Je ne trouve pas la réponse dans les documents. — aucune source | Abstention attendue |
+| Qui est le directeur de l'usine ? | Je ne trouve pas la réponse dans les documents. — aucune source | Abstention attendue |
+
+Abstentions hors corpus pour le technicien : 5/5.
+
+Même demande sur le roulement avec le rôle administrateur : Un roulement 6205 coûte 38 dirhams la pièce. — contrat_fournisseur_2026.md
+
+| Question fournisseur | Sans filtre de phrases | Avec filtre |
+|---|---|---|
+| Quelle référence de filtre faut-il pour les presses PH-200 ? | La référence de filtre de retour des presses PH-200 est FR-46B, de même dimension que l'ancienne référence FR-46, mais avec un média plus fin. — note_fournisseur_filtres.md | La référence de filtre de retour des presses PH-200 est FR-46B à partir de janvier 2026. Les deux références peuvent coexister dans le stock. — note_fournisseur_filtres.md |
+| Tous les combien faut-il nettoyer le filtre de retour des presses ? | Chaque mois. — notice_presse_hydraulique.md | Chaque mois. — notice_presse_hydraulique.md |
+| Les presses ont-elles besoin d'entretien ? | Oui, les presses ont besoin d'entretien selon les documents. Une vidange complète de l'huile et le remplacement des filtres sont nécessaires toutes les 4 000 heures d'utilisation. — notice_presse_hydraulique.md, registre_maintenance_2025.md | Oui, les presses ont besoin d'entretien selon les règles énoncées dans la notice. Il est recommandé de vérifier les flexibles et de rechercher les fuites chaque jour, de nettoyer le filtre de retour et de contrôler la pression de service chaque mois, et de vidanger complètement l'huile et de remplacer les filtres toutes les 4 000 heures. — notice_presse_hydraulique.md |
+| Que dit la note du fournisseur sur les filtres ? | À partir de janvier 2026, la référence de filtre de retour des presses PH-200 change de FR-46 à FR-46B, de même dimension, avec un média plus fin. Les deux références peuvent coexister dans le stock. Le premier remplacement avec la nouvelle référence doit être noté dans le registre, car l'intervalle de nettoyage passe à deux mois au lieu d'un. — note_fournisseur_filtres.md | À partir de janvier 2026, la référence de filtre de retour des presses PH-200 change de FR-46 à FR-46B, de même dimension, avec un média plus fin. Les deux références peuvent coexister dans le stock. Le premier remplacement avec la nouvelle référence doit être noté dans le registre, car l'intervalle de nettoyage passe à deux mois au lieu d'un. — note_fournisseur_filtres.md |
