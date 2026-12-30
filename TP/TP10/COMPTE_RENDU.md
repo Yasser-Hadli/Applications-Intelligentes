@@ -13,36 +13,120 @@
 Dernière ligne de `python -m pytest` avant d'écrire le moindre code :
 
 ```
-(collez ici)
+27 failed, 106 passed, 4 warnings in 7.53s
 ```
 
 ## 2. Sprint 1 : mesurer, puis choisir le seuil par le coût
 
 **Prédiction.** Avec une panne ratée à 10 000 DH et une fausse alerte à 1 500 DH, le seuil le moins cher sera-t-il plus haut ou plus bas que 0,3 ? Pourquoi ?
 
-…
+La prédiction initiale n'a pas été consignée avant l'exécution. Après analyse, un seuil inférieur à 0,3 est cohérent car une panne ratée coûte beaucoup plus cher qu'une fausse alerte.
 
 Vos fonctions `matrice_confusion`, `metriques`, `cout`, `meilleur_seuil` et `seuil_theorique` :
 
 ```python
-(collez ici)
+def matrice_confusion(y_vrai, proba, seuil: float) -> dict:
+    """Les quatre cases : vrais positifs, faux positifs, faux négatifs, vrais négatifs."""
+    # TP10 · sprint 1 : une alerte, c'est p >= seuil.
+    #   alerte et panne (y == 1) : vp ; alerte sans panne : fp ; pas d'alerte mais panne : fn ; sinon : vn
+    #   rendre {"vp": ..., "fp": ..., "fn": ..., "vn": ...}
+    vp = fp = fn = vn = 0
+
+    for y, p in zip(y_vrai, proba):
+        if p >= seuil:
+            if y == 1:
+                vp += 1
+            else:
+                fp += 1
+        else:
+            if y == 1:
+                fn += 1
+            else:
+                vn += 1
+
+    return {"vp": vp, "fp": fp, "fn": fn, "vn": vn}
+
+
+def metriques(m: dict) -> dict:
+    """Rappel, précision et F1 à partir de la matrice ; 0 quand la division est impossible."""
+    # TP10 · sprint 1 :
+    #   rappel = vp / (vp + fn)        la part des pannes que le modèle voit
+    #   précision = vp / (vp + fp)     la part des alertes qui sont de vraies pannes
+    #   F1 = 2 × rappel × précision / (rappel + précision)
+    #   0.0 quand le dénominateur vaut 0 ; chaque valeur arrondie à 3 chiffres
+    vp = m["vp"]
+    fp = m["fp"]
+    fn = m["fn"]
+
+    rappel = vp / (vp + fn) if vp + fn else 0.0
+    precision = vp / (vp + fp) if vp + fp else 0.0
+
+    f1 = (
+        2 * rappel * precision / (rappel + precision)
+        if rappel + precision else 0.0
+    )
+
+    return {
+        "rappel": round(rappel, 3),
+        "precision": round(precision, 3),
+        "f1": round(f1, 3)
+    }
+
+
+def cout(m: dict, cout_panne: float, cout_alerte: float) -> float:
+    """Une panne ratée coûte cout_panne ; une fausse alerte coûte cout_alerte."""
+    return m["fn"] * cout_panne + m["fp"] * cout_alerte
+
+
+def meilleur_seuil(lignes: list[dict]) -> dict:
+    """Le seuil de plus faible coût ; à coût égal, le plus haut (moins d'alertes)."""
+    # TP10 · sprint 1 : min(lignes, key=...) avec une clé qui trie d'abord par coût, puis par seuil décroissant
+    return min(lignes, key=lambda x: (x["cout"], -x["seuil"]))
+
+
+def seuil_theorique(cout_panne: float, cout_alerte: float) -> float:
+    """Le seuil qui minimise le coût si les probabilités du modèle sont justes (bien calibrées)."""
+    # TP10 · sprint 1 : alerter vaut la peine quand p × cout_panne > (1 - p) × cout_alerte. Résolvez pour p.
+    return cout_alerte / (cout_panne + cout_alerte)
+
 ```
 
 Sortie de `python -m maintai.evaluation` :
 
 ```
-(collez ici)
+seuil   VP   FP   FN   VN  rappel précision     F1   coût (DH)
+  0.05  132  229    4  635   0.971     0.366  0.531     383,500
+  0.10  125  163   11  701   0.919     0.434  0.590     354,500
+  0.15  119  119   17  745   0.875     0.500  0.636     348,500  <- le moins cher
+  0.20  114   96   22  768   0.838     0.543  0.659     364,000
+  0.25  108   78   28  786   0.794     0.581  0.671     397,000
+  0.30  102   62   34  802   0.750     0.622  0.680     433,000
+  0.35   98   53   38  811   0.721     0.649  0.683     459,500
+  0.40   93   47   43  817   0.684     0.664  0.674     500,500
+  0.45   87   37   49  827   0.640     0.702  0.669     545,500
+  0.50   78   28   58  836   0.574     0.736  0.645     622,000
+  0.55   72   22   64  842   0.529     0.766  0.626     673,000
+  0.60   65   18   71  846   0.478     0.783  0.594     737,000
+  0.65   62   15   74  849   0.456     0.805  0.582     762,500
+  0.70   55   10   81  854   0.404     0.846  0.547     825,000
+  0.75   49    5   87  859   0.360     0.907  0.516     877,500
+  0.80   37    4   99  860   0.272     0.902  0.418     996,000
+  0.85   33    2  103  862   0.243     0.943  0.386   1,033,000
+  0.90   22    1  114  863   0.162     0.957  0.277   1,141,500
+  0.95   13    0  123  864   0.096     1.000  0.174   1,230,000
+Seuil théorique : 0.130 ; seuil mesuré le moins cher : 0.15
+Pour l'adopter : python -m maintai.train --threshold 0.15
 ```
 
 | | Seuil 0,3 (avant) | Meilleur F1 | Le moins cher |
 |---|---|---|---|
-| seuil | 0,30 | … | … |
-| rappel / précision | … | … | … |
-| coût pour 1 000 relevés (DH) | … | … | … |
+| seuil | 0,30 | 0,35 | 0,15 |
+| rappel / précision | 0,750 / 0,622 | 0,721 / 0,649 | 0,875 / 0,500 |
+| coût pour 1 000 relevés (DH) | 433 000 | 459 500 | 348 500 |
 
 Pourquoi le seuil du meilleur F1 n'est-il pas le moins cher ?
 
-…
+Le F1-score recherche un équilibre entre la précision et le rappel sans prendre en compte les coûts économiques. Dans notre cas, une panne non détectée coûte 10 000 DH contre 1 500 DH pour une fausse alerte. Le seuil de 0,15 permet donc de réduire le coût total de 84 500 DH par rapport au seuil initial.
 
 ## 3. Sprint 2 : expliquer le modèle
 
