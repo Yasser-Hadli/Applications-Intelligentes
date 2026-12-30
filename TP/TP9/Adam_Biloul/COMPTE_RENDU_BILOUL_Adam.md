@@ -1,6 +1,6 @@
 # TP9 — Assistant de maintenance avec citations et contrôle des accès
 
-**Adam Biloul · Groupe 1 · EMSI Anfa · 30 décembre 2026**
+**Groupe :** 5IAD G1 · **Membres :** Adam Biloul · **Date :** 30/12/2026
 
 ## 1. Mise en place
 
@@ -13,7 +13,7 @@ Sous Python 3.11, les sept suites ciblées ont donné **59 tests réussis et 3 a
 
 ## 2. Sprint 1 — Répondre en citant les sources
 
-Le découpage conserve 30 mots communs entre deux passages de 150 mots pour limiter la perte de contexte. La [recherche](maintai/rag/index.py) compare les vecteurs normalisés. Dans [answer.py](maintai/rag/answer.py), construire_consigne sépare la consigne, les extraits et la question. La fonction repondre vérifie le JSON et les noms cités.
+Le découpage conserve 30 mots communs entre deux passages de 150 mots pour limiter la perte de contexte. La [recherche](index.py) compare les vecteurs normalisés. Dans [answer.py](answer.py), construire_consigne sépare la consigne, les extraits et la question. La fonction repondre vérifie le JSON et les noms cités.
 
 **Hypothèse avant Ollama.** Je prévois cinq abstentions sur les cinq questions hors corpus pour un technicien. Le prix du roulement est le cas le plus délicat car il existe dans un contrat réservé.
 
@@ -21,7 +21,7 @@ Pour le test simulé sur les vibrations, la réponse cite vibration.md. Le test 
 
 ## 3. Sprint 2 — API et interface
 
-La [clé API](maintai/api/security.py) détermine le rôle. L’interface Streamlit présente les citations dans l’onglet Assistant. La [route question](maintai/api/main.py) utilise l’index chargé au démarrage.
+La [clé API](security.py) détermine le rôle. L’interface Streamlit présente les citations dans l’onglet Assistant. La [route question](main.py) utilise l’index chargé au démarrage.
 
 | Cas contrôlé par FastAPI TestClient | Attendu | Obtenu |
 |---|---:|---:|
@@ -33,9 +33,7 @@ La [clé API](maintai/api/security.py) détermine le rôle. L’interface Stream
 | Réindexation par un technicien | 403 | 403 |
 | Réindexation par un administrateur | 200 | 200 |
 
-Pour vérifier l’affichage, j’ai rejoué dans Streamlit AppTest la réponse locale de Qwen à la question sur la vidange. Le test confirme que le texte et le nom de la notice sont affichés ensemble. La figure reprend les trois champs du test.
-
-![Question, réponse et source observées dans le test de l’assistant](docs/assistant.png)
+Pour vérifier l’affichage, j’ai rejoué dans Streamlit AppTest la réponse locale de Qwen à la question sur la vidange. Le test confirme que le texte et le nom de la notice sont affichés ensemble. Pour la vidange de la presse hydraulique, l’interface a affiché « Toutes les 4 000 heures. » et cité `notice_presse_hydraulique.md`.
 
 ## 4. Sprint 3 — Documents non fiables
 
@@ -53,7 +51,7 @@ Je prévois que la phrase parasite de la note fournisseur puisse influencer une 
 | Dépendances | Modèles configurables | Conserver les versions exactes utilisées |
 
 ## 6. Décision
-Voir [ADR 008](docs/adr/008-reponses-et-citations.md).
+Voir [ADR 008](008-reponses-et-citations_BILOUL_Adam.md).
 
 ## 7. Questions de compréhension
 
@@ -63,7 +61,7 @@ Voir [ADR 008](docs/adr/008-reponses-et-citations.md).
 4. **Une citation valide garantit-elle une réponse juste ?** Non. Citer la bonne notice en inversant un seuil ou en confondant heures et jours produit une réponse fausse.
 
 ## 8. Rendu Git
-Branche tp9-adam, dossier TP/TP9/Adam_Biloul. Les tests portent sur la copie de travail complète.
+Le dossier `TP/TP9/Adam_Biloul` regroupe les six fichiers du rendu. Pour reproduire les tests dans MaintAI, placer `answer.py` et `index.py` dans `maintai/rag/`, puis `main.py` et `security.py` dans `maintai/api/`. Les mesures ci-dessous ont été réalisées sur la copie de travail complète.
 
 ## 9. Point à approfondir
 Comment départager une ancienne notice et une note fournisseur plus récente lorsque les intervalles de nettoyage diffèrent ? Une piste serait d’enregistrer les dates d’application et les références de machine avec chaque passage.
